@@ -178,6 +178,7 @@ describe("loadRoutes", function () {
         function uris(filenames) {
             var result;
 
+            config.sync = true;
             requireFn.and.returnValue({ get: function () {} });
             loadRoutes(serverMock, config, filenames, function (err, routeDefs) {
                 expect(err).toBe(null);
@@ -199,7 +200,7 @@ describe("loadRoutes", function () {
                 "C:\\app\\routes/index.js"
             ])).toEqual(["/pets/:name", "/"]);
         });
-        it("does not change the exported object", function () {
+        it("does not change the exported object", function (done) {
             var exported;
 
             exported = Object.freeze({ get: function () {}, name: "fixed" });
@@ -208,6 +209,7 @@ describe("loadRoutes", function () {
             loadRoutes(serverMock, config, ["./routes/a-b.js"], function (err, routeDefs) {
                 expect(err).toBe(null);
                 expect(routeDefs.map((routeDef) => [routeDef.uri, routeDef.name])).toEqual([["/aB", "fixed"], ["/a-b", null]]);
+                done();
             });
         });
     });

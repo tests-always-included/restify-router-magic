@@ -128,10 +128,135 @@ describe("with real files and servers", function () {
         route("same/index.js");
         await expectAsync(setup(restify.createServer())).toBeRejectedWithError(/already declared/);
     });
+    for (const sync of [false, true]) {
+        describe(`without route files, sync: ${sync}`, function () {
+            function message(folder, pattern) {
+                return `No route files found in "${path.join(dir, folder)}" matching "${pattern}"`;
+            }
+
+            it("reports an empty folder", async function () {
+                await expectAsync(setup(restify.createServer(), { sync })).toBeRejectedWithError(message("routes", "**/*.js"));
+                await expectAsync(setup(express(), { sync })).toBeRejectedWithError(message("routes", "**/*.js"));
+            });
+            it("reports a pattern that matches nothing", async function () {
+                route("index.js");
+                await expectAsync(setup(restify.createServer(), { routesMatch: "*.ts", sync })).toBeRejectedWithError(message("routes", "*.ts"));
+            });
+            it("reports a missing folder", async function () {
+                const error = await setup(restify.createServer(), { routesPath: "missing", sync }).catch((e) => e);
+
+                expect(error.message).toContain(message("missing", "**/*.js"));
+                expect(error.code).toBe("ENOENT");
+            });
+            it("reports a path that is a file", async function () {
+                route("index.js");
+                const error = await setup(restify.createServer(), { routesPath: "routes/index.js", sync }).catch((e) => e);
+
+                expect(error.message).toContain(message("routes/index.js", "**/*.js"));
+                expect(error.code).toBe("ENOTDIR");
+            });
+            it("accepts a file without routes, as the upgrade note says", async function () {
+                write("index.js", "module.exports = {};");
+                await expectAsync(setup(restify.createServer(), { sync })).toBeResolved();
+            });
+        });
+    }
+
+    describe("factories that return a promise", function () {
+        const slow = "await new Promise((resolve) => setTimeout(resolve, 20));";
+
+        for (const [name, create] of Object.entries(servers)) {
+            it(`adds the routes with ${name}`, async function () {
+                // The routes of the slow file still go first with Express
+                write("pets/list.js", `module.exports = async (server, path, options) => {
+                    ${slow}
+                    return { get: [(req, res, next) => next(), (req, res, next) => {
+                        res.send({ path, options });
+                        return req.app ? null : next();
+                    }] };
+                };`);
+                route("pets/_name.js");
+                const get = await start(create(), { options: 7 });
+
+                expect(await get("/pets/list")).toEqual({ path: "/pets/list", options: 7 });
+                expect((await get("/pets/rex")).params).toEqual({ name: "rex" });
+            });
+        }
+
+        it("adds routes in the same order, no matter which promise is first", async function () {
+            const order = async (first, second) => {
+                const added = [];
+
+                write("a.js", `module.exports = async () => { ${first} return { get() {}, name: "a" }; };`);
+                write("b.js", `module.exports = async () => { ${second} return { get() {}, post() {} }; };`);
+                Object.keys(require.cache).filter((file) => file.startsWith(dir)).forEach((file) => delete require.cache[file]);
+                await setup({ get: (uri) => added.push(uri), post: (uri) => added.push(uri) });
+
+                return added;
+            };
+            const expected = [{ name: "a", path: "/a" }, "/b", "/b"];
+
+            expect(await order(slow, "")).toEqual(expected);
+            expect(await order("", slow)).toEqual(expected);
+        });
+        it("names the route", async function () {
+            write("city/_name.js", "module.exports = async () => ({ name: 'city', get(req, res, next) { next(); } });");
+            const server = restify.createServer();
+
+            await setup(server);
+            expect(server.router.render("city", { name: "Minneapolis" })).toBe("/city/Minneapolis");
+        });
+        it("accepts import() and require() of an ES module", async function () {
+            write("real.mjs", "export default { get(req, res, next) { res.send({ real: true }); return next(); } };");
+            write("promise.js", "module.exports = () => import('./real.mjs');");
+            write("direct.js", "module.exports = () => require('./real.mjs');");
+            const get = await start(restify.createServer());
+
+            expect(await get("/promise")).toEqual({ real: true });
+            expect(await get("/direct")).toEqual({ real: true });
+        });
+        it("treats bad results the same with and without a promise", async function () {
+            for (const result of ["undefined", "null", "false", "'text'", "() => {}", "[() => {}]", "{ get: 'text' }", "{ get: Promise.resolve() }"]) {
+                const errors = [];
+
+                for (const prefix of ["", "async "]) {
+                    write("index.js", `module.exports = ${prefix}() => (${result});`);
+                    delete require.cache[path.join(dir, "routes", "index.js")];
+                    errors.push(await setup(restify.createServer()).then(() => null, (e) => e.message));
+                }
+
+                expect(errors[0]).withContext(result).toContain("index.js");
+                expect(errors[1]).withContext(result).toBe(errors[0]);
+            }
+        });
+        it("reports a rejection with the file", async function () {
+            write("sub/broken.js", "module.exports = async () => { throw new Error('no database'); };");
+            const error = await setup(restify.createServer()).then(() => null, (e) => e);
+
+            expect(error.message).toMatch(/rejected: .*sub.broken\.js: no database$/);
+            expect(error.cause.message).toBe("no database");
+        });
+        it("reports a rejection without a reason", async function () {
+            write("index.js", "module.exports = () => Promise.reject();");
+            await expectAsync(setup(restify.createServer())).toBeRejectedWithError(/rejected: .*index\.js/);
+        });
+        it("says to load asynchronously in sync mode", function () {
+            write("sub/index.js", "module.exports = async () => { throw new Error('must not be unhandled'); };");
+            fs.writeFileSync("app.js", `
+                require(${JSON.stringify(path.join(__dirname, ".."))})({}, { sync: true }, (err) => console.log(err.message));
+            `);
+            const result = spawnSync(process.execPath, ["app.js"], { encoding: "utf8" });
+
+            expect(result.stdout).toMatch(/^Route file returned a promise.*asynchronous.*"sync".*sub.index\.js\n$/);
+            expect(result.stderr).toBe("");
+        });
+    });
+
     it("throws without a callback in sync mode", function () {
         expect(() => restifyRouterMagic(restify.createServer(), { routesPath: "missing", sync: true })).toThrowError(/ENOENT/);
     });
     it("throws errors from the callback as uncaught exceptions", function () {
+        write("index.js", "module.exports = {};");
         fs.writeFileSync("app.js", `
             process.on("unhandledRejection", () => console.log("unhandledRejection"));
             process.on("uncaughtException", (err) => console.log("uncaughtException", err.message));

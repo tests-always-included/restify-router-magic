@@ -22,6 +22,11 @@ export const factory: RouteFactory = (server, path, options) => ({
     get: (req, res) => res.send(path + options.suffix)
 });
 
+export const asyncFactory: RouteFactory = async (server, path) => ({
+    name: "async",
+    get: (req, res) => res.send(path)
+});
+
 export function setup(server: object): void {
     restifyRouterMagic(server, { sync: true }, (error) => error);
 }

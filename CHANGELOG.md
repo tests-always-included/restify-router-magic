@@ -2,6 +2,17 @@ CHANGELOG
 =========
 
 
+2.0.0 - 2026-12-23
+------------------
+
+**Upgrading:** An app without route files no longer starts silently. If that is what you want for now, add `routes/index.js` with `module.exports = {};`.
+
+* Breaking: It is an error when no route files are found, because the folder is empty, missing or wrong, or the pattern matches nothing. The message has the full path and the pattern. Previously only a missing folder was an error.
+* Factory functions may return a promise. Previously these files silently added no routes. With `sync: true` this is an error.
+* Factory functions may return an ES module with a default export, such as from `import()`.
+* TypeScript: `RouteFactory` may return a promise.
+
+
 1.6.0 - 2026-12-23
 ------------------
 

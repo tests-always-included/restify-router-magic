@@ -4,7 +4,7 @@ const fs = require("fs");
 const glob = require("glob");
 const os = require("os");
 const path = require("path");
-const scanFiles = require("../lib/scan-files")(fs, glob);
+const scanFiles = require("../lib/scan-files")(fs, glob, path);
 
 describe("scanFiles", function () {
     let dir;
@@ -50,6 +50,7 @@ describe("scanFiles", function () {
             it("reports a missing folder", function (done) {
                 scanFiles({ routesMatch: "**/*.js", routesPath: path.join(dir, "missing/"), sync }, (err) => {
                     expect(err.code).toBe("ENOENT");
+                    expect(err.message).toContain(`No route files found in "${path.join(dir, "missing")}" matching "**/*.js": ENOENT`);
                     done();
                 });
             });
@@ -58,7 +59,7 @@ describe("scanFiles", function () {
 
     it("reports errors from glob", function (done) {
         const failure = new Error("fake error");
-        const broken = require("../lib/scan-files")(fs, { glob: () => Promise.reject(failure) });
+        const broken = require("../lib/scan-files")(fs, { glob: () => Promise.reject(failure) }, path);
 
         broken({ routesMatch: "*", routesPath: dir + "/", sync: false }, (err) => {
             expect(err).toBe(failure);

@@ -28,6 +28,6 @@ export type RouteFactory = (
     server: any,
     path: string,
     options: any
-) => RouteObject;
+) => RouteObject | Promise<RouteObject>;
 
 export type Route = RouteObject | RouteFactory;

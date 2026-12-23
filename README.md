@@ -65,7 +65,7 @@ Export an object with HTTP methods as the property names, in upper or lower case
         post: savePage
     };
 
-Export a function to receive the server, the path and your options. It is called once for each spelling of the route, and it must return the object directly, not a promise.
+Export a function to receive the server, the path and your options. It is called once for each spelling of the route.
 
     // app.js
     restifyRouterMagic(server, { options: { suffix: "!" } });
@@ -78,6 +78,18 @@ Export a function to receive the server, the path and your options. It is called
             next();
         }
     });
+
+The function may be `async` or return a promise. Routes are added when all files are loaded, and a rejection is reported like any other error. This does not work with `sync: true`.
+
+    module.exports = async (server, path, options) => {
+        const pets = await options.database.collection("pets");
+
+        return {
+            async get(req, res) {
+                res.send(await pets.list());
+            }
+        };
+    };
 
 ES modules work the same way with `export default`. For `.mjs` files, set `indexName: "index.mjs"` and `routesMatch: "**/*.mjs"`. They need Node.js 20.19, 22.12 or newer, and can't use top-level `await`.
 
@@ -104,7 +116,7 @@ API
 
 `restifyRouterMagic(server, [config], [callback])`
 
-The callback receives an error when the folder is missing, a route file does not load, or the server refuses a route. Without a callback, the error is thrown. There is no error when the folder has no matching files.
+The callback receives an error when there are no matching files, a route file does not load, or the server refuses a route. Without a callback, the error is thrown.
 
 | Option           | Default       | Meaning |
 |------------------|---------------|---------|
@@ -114,7 +126,7 @@ The callback receives an error when the folder is missing, a route file does not
 | `options`        | `null`        | Passed to factory functions. |
 | `routesMatch`    | `"**/*.js"`   | [Glob] pattern for the files to load. |
 | `routesPath`     | `"./routes/"` | The folder, relative to the working directory of the process. |
-| `sync`           | `false`       | `true` finds the files and calls the callback before returning. |
+| `sync`           | `false`       | `true` finds the files and calls the callback before returning. Route files can't use promises to make their routes. |
 
 
 TypeScript
