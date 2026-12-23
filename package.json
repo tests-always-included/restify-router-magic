@@ -22,7 +22,7 @@
         "automatic"
     ],
     "author": "Tyler Akins <fidian@rumkin.com> (https://github.com/fidian)",
-    "license": "SEE LICENSE IN LICENSE.md",
+    "license": "MIT",
     "bugs": {
         "url": "https://github.com/tests-always-included/restify-router-magic/issues"
     },

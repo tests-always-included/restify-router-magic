@@ -162,7 +162,7 @@ Development
 License
 -------
 
-[MIT, plus a non-advertising clause and an acknowledgment clause](LICENSE.md).
+[MIT](LICENSE.md)
 
 
 [Express]: https://expressjs.com/
