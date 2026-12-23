@@ -2,6 +2,21 @@ CHANGELOG
 =========
 
 
+1.6.0 - 2026-12-23
+------------------
+
+* Fixed routes starting with `/routes/` when `routesPath` is a relative path that starts with `./`, which is the default. Versions 1.4.0 and 1.5.0 served `routes/login.js` as `/routes/login` instead of `/login`.
+* Fixed `routesPath` with special characters, such as `[`, `(` and Windows separators.
+* Fixed parameters with more than one hyphen. `_a-b-c` is now only `:aBC`.
+* Fixed servers that use the first matching route, such as Express. `pets/list.js` is now reachable next to `pets/_name.js`.
+* Fixed named routes losing the name when the files are loaded a second time.
+* Errors while adding routes, such as an unknown method or a duplicate route, go to the callback.
+* Errors thrown in the callback are uncaught exceptions again instead of unhandled rejections.
+* Route files may be ES modules, and `export default` may be an object.
+* TypeScript: route objects may have a `name` and arrays of functions, and handlers may declare their own request and response types.
+* Requires Node.js 20 or newer. (glob 13, in version 1.5.0, allowed Node.js 18.)
+
+
 1.1.1 - 2018-04-11
 ------------------
 

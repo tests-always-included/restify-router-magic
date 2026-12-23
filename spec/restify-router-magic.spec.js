@@ -10,19 +10,19 @@ describe("restifyRouterMagic", function () {
         ]);
 
         // This returns a standardized config object.
-        parseConfig = jasmine.createSpy("parseConfig").andCallFake(function (config) {
+        parseConfig = jasmine.createSpy("parseConfig").and.callFake(function (config) {
             return config;
         });
 
         // Provides a list of files to load
-        scanFiles = jasmine.createSpy("scanFiles").andCallFake(function (config, callback) {
+        scanFiles = jasmine.createSpy("scanFiles").and.callFake(function (config, callback) {
             callback(null, [
                 "filenames"
             ]);
         });
 
         // For each file in files, loads the routes
-        loadRoutes = jasmine.createSpy("loadRoutes").andCallFake(function (server, config, files, callback) {
+        loadRoutes = jasmine.createSpy("loadRoutes").and.callFake(function (server, config, files, callback) {
             expect(files).toEqual([
                 "filenames"
             ]);
@@ -42,7 +42,7 @@ describe("restifyRouterMagic", function () {
             expect(loadRoutes).toHaveBeenCalledWith(serverMock, {}, [
                 "filenames"
             ], jasmine.any(Function));
-            done(err);
+            done(err || undefined);
         });
     });
     it("passes along a real config object", function (done) {
@@ -57,14 +57,14 @@ describe("restifyRouterMagic", function () {
             expect(loadRoutes).toHaveBeenCalledWith(serverMock, config, [
                 "filenames"
             ], jasmine.any(Function));
-            done(err);
+            done(err || undefined);
         });
     });
     it("reports errors from scanFiles", function (done) {
         var fakeError;
 
         fakeError = new Error("fake error");
-        scanFiles.andCallFake(function (config, callback) {
+        scanFiles.and.callFake(function (config, callback) {
             callback(fakeError);
         });
         restifyRouterMagic(serverMock, function (err) {
@@ -114,7 +114,7 @@ describe("restifyRouterMagic", function () {
                 name: "some-name",
                 path: "/test2"
             }, mw2, mw3);
-            done(err);
+            done(err || undefined);
         });
     });
     it("attaches routes for restiq", function (done) {
@@ -147,7 +147,7 @@ describe("restifyRouterMagic", function () {
         restifyRouterMagic(restiqMock, function (err) {
             expect(restiqMock.addRoute).toHaveBeenCalledWith("GET", "/test1", [ mw1 ]);
             expect(restiqMock.addRoute).toHaveBeenCalledWith("POST", "/test2", [ mw2, mw3 ]);
-            done(err);
+            done(err || undefined);
         });
     });
 });

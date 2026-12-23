@@ -6,7 +6,7 @@ describe("loadRoutes", function () {
     beforeEach(function () {
         var pathMock;
 
-        findMethodMock = jasmine.createSpy("findMethodMock").andReturn("get");
+        findMethodMock = jasmine.createSpy("findMethodMock").and.returnValue("get");
         pathMock = {
             resolve: function (input) {
                 return input;
@@ -29,14 +29,14 @@ describe("loadRoutes", function () {
     it("does not load files when passed an empty array", function (done) {
         loadRoutes(serverMock, config, [], function (err) {
             expect(requireFn).not.toHaveBeenCalled();
-            done(err);
+            done(err || undefined);
         });
     });
     it("calls require() for the right number of files", function (done) {
         var required;
 
         required = [];
-        requireFn.andCallFake(function (path) {
+        requireFn.and.callFake(function (path) {
             required.push(path);
             return {};
         });
@@ -48,7 +48,7 @@ describe("loadRoutes", function () {
                 "abc.js",
                 "./routes/abc.js"
             ]);
-            done(err);
+            done(err || undefined);
         });
     });
     describe("path mapping to URIs", function () {
@@ -64,7 +64,7 @@ describe("loadRoutes", function () {
         }
 
         beforeEach(function () {
-            requireFn.andCallFake(function (path) {
+            requireFn.and.callFake(function (path) {
                 return {
                     get: function () {
                         return path;
@@ -85,7 +85,7 @@ describe("loadRoutes", function () {
                     "/testing2": "./routes/testing2.js",
                     "/jelly": "./routes/jelly/index.js"
                 });
-                done(err);
+                done(err || undefined);
             });
         });
         it("applies camelCase", function (done) {
@@ -106,7 +106,7 @@ describe("loadRoutes", function () {
                     "/teSTing2Two": "./routes/teSTing-2-two.js",
                     "/teSTing-2-two": "./routes/teSTing-2-two.js"
                 });
-                done(err);
+                done(err || undefined);
             });
         });
         it("applies indexWithSlash", function (done) {
@@ -124,7 +124,7 @@ describe("loadRoutes", function () {
                     "/jelly": "./routes/jelly/index.js",
                     "/jelly/": "./routes/jelly/index.js"
                 });
-                done(err);
+                done(err || undefined);
             });
         });
         it("applies both camelCase and indexWithSlash", function (done) {
@@ -146,7 +146,7 @@ describe("loadRoutes", function () {
                     "/jelly": "./routes/jelly/index.js",
                     "/jelly/": "./routes/jelly/index.js"
                 });
-                done(err);
+                done(err || undefined);
             });
         });
         it("parameterizes directories with underscore", function (done) {
@@ -160,7 +160,7 @@ describe("loadRoutes", function () {
                     "/account/:id": "./routes/account/_id/index.js",
                     "/phone/:npa/:nxx/:xxxx": "./routes/phone/_npa/_nxx/_xxxx/index.js"
                 });
-                done(err);
+                done(err || undefined);
             });
         });
         it("changes parameters to use camelCase", function (done) {
@@ -170,14 +170,51 @@ describe("loadRoutes", function () {
                 expect(remapRouteDefs(routeDefs)).toEqual({
                     "/:xY": "./routes/_x-y/index.js"
                 });
-                done(err);
+                done(err || undefined);
+            });
+        });
+    });
+    describe("path details", function () {
+        function uris(filenames) {
+            var result;
+
+            requireFn.and.returnValue({ get: function () {} });
+            loadRoutes(serverMock, config, filenames, function (err, routeDefs) {
+                expect(err).toBe(null);
+                result = routeDefs.map((routeDef) => routeDef.uri);
+            });
+
+            return result;
+        }
+
+        it("changes every hyphen in a parameter", function () {
+            config.camelCase = "both";
+            expect(uris(["./routes/_x-y-z.js"])).toEqual(["/:xYZ"]);
+        });
+        it("supports Windows separators", function () {
+            loadRoutes = require("../lib/load-routes")(findMethodMock, require("path").win32, requireFn);
+            config.routesPath = "C:\\app\\routes/";
+            expect(uris([
+                "C:\\app\\routes/pets\\_name\\index.js",
+                "C:\\app\\routes/index.js"
+            ])).toEqual(["/pets/:name", "/"]);
+        });
+        it("does not change the exported object", function () {
+            var exported;
+
+            exported = Object.freeze({ get: function () {}, name: "fixed" });
+            config.camelCase = "both";
+            requireFn.and.returnValue(exported);
+            loadRoutes(serverMock, config, ["./routes/a-b.js"], function (err, routeDefs) {
+                expect(err).toBe(null);
+                expect(routeDefs.map((routeDef) => [routeDef.uri, routeDef.name])).toEqual([["/aB", "fixed"], ["/a-b", null]]);
             });
         });
     });
     describe("method names", function () {
         it("does not error when you use an undefined method", function (done) {
-            findMethodMock.andReturn(null);
-            requireFn.andCallFake(function () {
+            findMethodMock.and.returnValue(null);
+            requireFn.and.callFake(function () {
                 return {
                     post: function () {
                         return "this method is not implemented by the spy object"
@@ -197,7 +234,6 @@ describe("loadRoutes", function () {
                         ],
                         name: null,
                         serverMethod: null,
-                        uniqueName: null,
                         uri: "/test"
                     }
                 ]);
@@ -214,7 +250,7 @@ describe("loadRoutes", function () {
             });
         });
         it("errors when a route file object doesn't assign a function to a method", function (done) {
-            requireFn.andCallFake(function () {
+            requireFn.and.callFake(function () {
                 return {
                     get: "abcd"
                 };
@@ -228,7 +264,7 @@ describe("loadRoutes", function () {
             });
         });
         it("errors when a route file exports a function that doesn't return an object", function (done) {
-            requireFn.andCallFake(function () {
+            requireFn.and.callFake(function () {
                 return function () {
                     return false;
                 };
@@ -246,7 +282,7 @@ describe("loadRoutes", function () {
 
             calledFactory = false;
             config.options = {};
-            requireFn.andCallFake(function () {
+            requireFn.and.callFake(function () {
                 return function (server, uriPath, configData) {
                     calledFactory = true;
                     expect(server).toBe(serverMock);
@@ -267,7 +303,7 @@ describe("loadRoutes", function () {
                 expect(routeDefs.length).toBe(1);
                 expect(routeDefs[0].uri).toBe("/testing");
                 expect(routeDefs[0].middleware[0]()).toBe("factory get");
-                done(err);
+                done(err || undefined);
             });
         });
         it("assigns multiple middlewares if the route file exports an array", function (done) {
@@ -275,7 +311,7 @@ describe("loadRoutes", function () {
 
             func1 = function () {};
             func2 = function () {};
-            requireFn.andCallFake(function () {
+            requireFn.and.callFake(function () {
                 return {
                     get: [
                         func1,
@@ -288,14 +324,14 @@ describe("loadRoutes", function () {
             ], function (err, routeDefs) {
                 expect(routeDefs.length).toBe(1);
                 expect(routeDefs[0].middleware.length).toBe(2);
-                done(err);
+                done(err || undefined);
             });
         });
         it("assigns a named route when there is a name property", function (done) {
             var func1;
 
             func1 = function () {};
-            requireFn.andCallFake(function () {
+            requireFn.and.callFake(function () {
                 return {
                     get: func1,
                     name: "testing"
@@ -306,7 +342,7 @@ describe("loadRoutes", function () {
             ], function (err, routeDefs) {
                 expect(routeDefs.length).toBe(1);
                 expect(routeDefs[0].name).toBe("testing");
-                done(err);
+                done(err || undefined);
             });
         });
     });

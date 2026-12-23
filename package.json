@@ -1,12 +1,13 @@
 {
     "name": "restify-router-magic",
-    "version": "1.5.0",
-    "description": "Automatically hook routes up using handlers in multiple files",
+    "version": "1.6.0",
+    "description": "Generate Restify and Express routes from the files in a folder",
     "main": "lib/index.js",
     "types": "index.d.ts",
     "scripts": {
-        "watch": "jasmine-node --autotest lib spec",
-        "test": "jasmine-node lib spec"
+        "lint": "eslint .",
+        "test": "jasmine && npm run lint && npm run test:types",
+        "test:types": "tsc -p spec/types"
     },
     "repository": {
         "type": "git",
@@ -20,23 +21,30 @@
         "automatically",
         "automatic"
     ],
-    "author": "Tests-Always-Included",
-    "contributors": [
-        {
-            "name": "Tyler Akins",
-            "email": "fidian@rumkin.com",
-            "url": "https://github.com/fidian"
-        }
-    ],
-    "license": "MIT",
+    "author": "Tyler Akins <fidian@rumkin.com> (https://github.com/fidian)",
+    "license": "SEE LICENSE IN LICENSE.md",
     "bugs": {
         "url": "https://github.com/tests-always-included/restify-router-magic/issues"
     },
     "homepage": "https://github.com/tests-always-included/restify-router-magic#readme",
     "devDependencies": {
-        "jasmine-node": "^3.0.0"
+        "@eslint/js": "^10.0.1",
+        "eslint": "^10.17.0",
+        "express": "^5.0.0",
+        "globals": "^17.15.1",
+        "jasmine": "^7.1.0",
+        "restify": "^12.1.0",
+        "typescript": "^7.1.2"
     },
     "dependencies": {
-        "glob": "^13.0.6"
+        "glob": "^15.0.10"
+    },
+    "files": [
+        "CHANGELOG.md",
+        "index.d.ts",
+        "lib"
+    ],
+    "engines": {
+        "node": "20 || >=22"
     }
 }

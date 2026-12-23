@@ -14,19 +14,18 @@ interface RestifyRouterMagicConfig {
 type CompletionCallback = (error?: object) => void;
 
 export type RouteHandler = (
-    request: object,
-    response: object,
-    next: CompletionCallback
-) => void;
+    request: any,
+    response: any,
+    next: (error?: any) => void
+) => any;
 
 export type RouteObject = {
     name?: string;
-} & {
-    [key: string]: RouteHandler;
+    [method: string]: RouteHandler | RouteHandler[] | string | undefined;
 };
 
 export type RouteFactory = (
-    server: object,
+    server: any,
     path: string,
     options: any
 ) => RouteObject;
